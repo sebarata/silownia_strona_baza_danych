@@ -766,7 +766,11 @@
     }
 
     async function wyloguj() {
-        await db.auth.signOut();
+        try { await db.auth.signOut(); } catch (e) { console.warn('signOut:', e); }
+        Object.keys(localStorage)
+            .filter(k => k.startsWith('sb-') && k.endsWith('-auth-token'))
+            .forEach(k => localStorage.removeItem(k));
+        location.reload();
     }
 
     db.auth.onAuthStateChange((event, sesja) => {
