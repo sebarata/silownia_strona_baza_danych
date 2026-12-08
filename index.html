@@ -1,1 +1,782 @@
-Moja silownia
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymFlow Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-gray-200 min-h-screen font-sans antialiased pb-12">
+
+    <div id="ekran-logowania" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f19] px-4">
+        <form onsubmit="zaloguj(event)" class="w-full max-w-xs bg-[#131a2c] border border-gray-800 rounded-2xl p-5 space-y-3">
+            <h1 class="text-2xl font-black text-white tracking-tight text-center">GYM<span class="text-indigo-500">FLOW</span></h1>
+            <input id="login-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
+            <input id="login-haslo" type="password" required placeholder="Hasło" autocomplete="current-password" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
+            <p id="login-blad" class="hidden text-xs text-red-400"></p>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm py-2 rounded-xl transition">Zaloguj</button>
+        </form>
+    </div>
+
+    <div id="aplikacja" class="hidden max-w-md mx-auto px-4 pt-6">
+        
+        <header class="flex justify-between items-center mb-5">
+            <div>
+                <h1 class="text-2xl font-black text-white tracking-tight">GYM<span class="text-indigo-500">FLOW</span></h1>
+                <p class="text-xs text-gray-400">Asystent Treningu Intuicyjnego</p>
+            </div>
+            <button onclick="wyloguj()" class="text-xs bg-gray-800 hover:bg-red-950 text-gray-400 hover:text-red-400 px-3 py-1.5 rounded-lg border border-gray-700 transition">
+                Wyloguj
+            </button>
+        </header>
+
+        <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">⏱️ Kontrola Czasu</h3>
+                <div class="flex gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-gray-800">
+                    <button id="btn-tryb-alarm" onclick="ustawTrybCzasu('alarm')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300">Minutnik</button>
+                    <button id="btn-tryb-stoper" onclick="ustawTrybCzasu('stoper')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400">Stoper</button>
+                </div>
+            </div>
+
+            <div id="czas-wyswietlacz" class="text-3xl font-black text-white text-center my-1 tracking-widest font-mono">01:30</div>
+
+            <div id="kontrole-alarm" class="space-y-3 mt-2">
+                <div class="flex justify-center gap-1.5">
+                    <button onclick="modyfikujCzas(-30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-30s</button>
+                    <button onclick="modyfikujCzas(-10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-10s</button>
+                    <button onclick="przełączCzas()" id="btn-start-alarm" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-5 py-1 rounded-xl transition">Start</button>
+                    <button onclick="modyfikujCzas(10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+10s</button>
+                    <button onclick="modyfikujCzas(30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+30s</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800/60">
+                    <button onclick="ustawSzybkiCzas(60)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Krótka (60s)</button>
+                    <button onclick="ustawSzybkiCzas(120)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Długa (120s)</button>
+                </div>
+            </div>
+
+            <div id="kontrole-stoper" class="hidden flex justify-center gap-2 mt-3">
+                <button onclick="przełączCzas()" id="btn-start-stoper" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-1.5 rounded-xl transition">Start</button>
+                <button onclick="resetujStoper()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs px-4 py-1.5 rounded-xl transition">Reset</button>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-indigo-900/40 to-slate-900 border border-indigo-500/30 rounded-2xl p-4 mb-5 shadow-lg">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="flex h-2 w-2 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Priorytet (Najdawniej robione)</h2>
+            </div>
+            <p id="sugestia-tekst" class="text-sm font-semibold text-white leading-snug">Analiza danych...</p>
+        </div>
+
+        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="zmienMiesiac(-1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">◀</button>
+                    <h3 id="kalendarz-miesiac" class="text-sm font-bold text-gray-200 min-w-[100px] text-center">Miesiąc Rok</h3>
+                    <button onclick="zmienMiesiac(1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">▶</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-500 uppercase mb-1">
+                <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pi</div><div>So</div><div>Nd</div>
+            </div>
+            <div id="kalendarz-dni" class="grid grid-cols-7 gap-1 text-xs font-medium"></div>
+        </div>
+
+        <div id="panel-decyzyjny" class="hidden bg-[#131a2c] border border-indigo-500/40 rounded-2xl p-4 mb-5 shadow-lg">
+            <h3 id="decyzja-tytul" class="text-sm font-bold text-white mb-3">Nazwa Ćwiczenia</h3>
+            
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button onclick="wybierzOpcjeCwiczenia('trening')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+                    ➕ Dodaj do treningu
+                </button>
+                <button onclick="wybierzOpcjeCwiczenia('statystyki')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+                    📊 Ostatnie 3 treningi
+                </button>
+            </div>
+            
+            <div id="sekcja-3-statystyk" class="hidden border-t border-gray-800 pt-3 mt-1">
+                <h4 class="text-[10px] uppercase font-bold text-indigo-400 tracking-wider mb-2">Ostatnia aktywność (Max 3):</h4>
+                <div id="ststystyki-lista-3" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <button onclick="zamknjPanelDecyzyjny()" class="w-full mt-2 bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs py-1.5 rounded-xl transition">✕ Zamknij panel</button>
+        </div>
+
+        <div id="okno-serii" class="hidden bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 mb-5 shadow-lg">
+            <div class="flex justify-between items-start mb-2">
+                <h3 id="okno-serii-tytul" class="text-sm font-bold text-emerald-400">Ustawienia serii</h3>
+                <span id="okno-serii-data-tag" class="text-[10px] bg-emerald-900/60 text-emerald-300 font-bold px-2 py-0.5 rounded border border-emerald-800">Dzisiaj</span>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-gray-400 mb-1">Ciężar (kg)</label>
+                    <input type="number" id="input-ciezar" placeholder="0" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-gray-400 mb-1">Serie</label>
+                    <input type="number" id="input-serie" placeholder="4" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-gray-400 mb-1">Powtórzenia</label>
+                    <input type="text" id="input-powtorzenia" placeholder="12" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-gray-400 mb-1">Typ osprzętu</label>
+                    <select id="input-typ" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="Wolny ciężar">Wolny ciężar</option>
+                        <option value="Maszyna / Wyciąg">Maszyna / Wyciąg</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-gray-400 mb-1">Rodzaj chwytu</label>
+                    <select id="input-chwyt" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="Standardowy / Brak">Standardowy / Brak</option>
+                        <option value="Nachwyt">Nachwyt (Overhand)</option>
+                        <option value="Podchwyt">Podchwyt (Underhand)</option>
+                        <option value="Chwyt neutralny">Chwyt neutralny (Młotkowy)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="anulujZapis()" class="w-1/3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs py-2 rounded-xl transition">Anuluj</button>
+                <button onclick="zatwierdzTrening()" class="w-2/3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-xl transition">Zapisz trening</button>
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Baza Ćwiczeń</h2>
+            <div id="kontener-partii" class="space-y-3 max-h-[380px] overflow-y-auto no-scrollbar pr-1"></div>
+        </div>
+
+        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex flex-col">
+                    <h2 id="historia-tytul" class="text-xs font-bold uppercase tracking-wider text-gray-400">Historia treningów</h2>
+                    <button id="btn-pokaz-wszystko" onclick="wybranaDataFiltru = null; aktualizujInterfejs();" class="hidden text-[10px] text-indigo-400 text-left hover:underline mt-0.5">Pokaż całość</button>
+                </div>
+                <button id="btn-wyczysc-dzien" onclick="wyczyscCalymDzien()" class="hidden text-[10px] bg-red-950/60 border border-red-900 text-red-400 hover:bg-red-900 hover:text-white px-2 py-1 rounded transition font-medium">
+                    🗑️ Wyczyść ten dzień
+                </button>
+            </div>
+            <div id="historia-lista" class="space-y-2 max-h-[200px] overflow-y-auto no-scrollbar text-xs"></div>
+        </div>
+
+        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mt-5">
+            <h3 class="text-xs font-bold text-gray-400 uppercase mb-3">＋ Dodaj inne własne ćwiczenie</h3>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <input type="text" id="nowe-cwiczenie-nazwa" placeholder="Nazwa ćwiczenia" class="bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
+                <select id="nowe-cwiczenie-partia" class="bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <option value="Klatka">Klatka</option>
+                    <option value="Plecy">Plecy</option>
+                    <option value="Nogi">Nogi</option>
+                    <option value="Barki">Barki</option>
+                    <option value="Ramiona">Ramiona</option>
+                    <option value="Brzuch/Core">Brzuch / Core</option>
+                </select>
+            </div>
+            <button onclick="stworzNoweCwiczenie()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium text-xs py-2 rounded-xl transition">Zapisz ćwiczenie</button>
+        </div>
+
+    </div>
+
+<script>
+    const SUPABASE_URL = 'https://ignimufcpvbctizuclko.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_uISyUKur8-0oqkOp5SggBA_WHHcCswt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let historia = [];
+    
+    let domyslneCwiczenia = [
+        { nazwa: 'Wyciskanie na ławce poziomej', partia: 'Klatka' },
+        { nazwa: 'Wyciskanie hantli na skosie dodatnim', partia: 'Klatka' },
+        { nazwa: 'Rozpiętki', partia: 'Klatka' },
+        { nazwa: 'Dipsy (Pompki na poręczach)', partia: 'Klatka' },
+        { nazwa: 'Gilotyna / Wyciskanie do szyi', partia: 'Klatka' },
+        { nazwa: 'Podciąganie na drążku', partia: 'Plecy' },
+        { nazwa: 'Martwy ciąg klasyczny/sumo', partia: 'Plecy' },
+        { nazwa: 'Wiosłowanie sztangą w opadzie', partia: 'Plecy' },
+        { nazwa: 'Wiosłowanie hantlem jednorącz', partia: 'Plecy' },
+        { nazwa: 'Ściąganie drążka wyciągu górnego', partia: 'Plecy' },
+        { nazwa: 'Przyciąganie uchwytu wyciągu do brzucha', partia: 'Plecy' },
+        { nazwa: 'Przysiad ze sztangą na plecach (Back Squat)', partia: 'Nogi' },
+        { nazwa: 'Przysiad bułgarski z hantlami', partia: 'Nogi' },
+        { nazwa: 'Wypychanie ciężaru na suwnicy', partia: 'Nogi' },
+        { nazwa: 'Uginanie nóg leżąc (Dwugłowe)', partia: 'Nogi' },
+        { nazwa: 'Prostowanie nóg na maszynie (Czworogłowe)', partia: 'Nogi' },
+        { nazwa: 'Wspięcia na łydki stojąc/siedząc', partia: 'Nogi' },
+        { nazwa: 'Wyciskanie żołnierskie (Overhead Press)', partia: 'Barki' },
+        { nazwa: 'Wyciskanie hantli siedząc', partia: 'Barki' },
+        { nazwa: 'Wznosy hantli bokiem', partia: 'Barki' },
+        { nazwa: 'Wznosy w opadzie tułowia (Tył barku)', partia: 'Barki' },
+        { nazwa: 'Face Pulls', partia: 'Barki' },
+        { nazwa: 'Uginanie przedramion ze sztangą (Biceps)', partia: 'Ramiona' },
+        { nazwa: 'Uginanie z hantlami z rotacją (Biceps)', partia: 'Ramiona' },
+        { nazwa: 'Uginanie młotkowe (Ramienno-promieniowy)', partia: 'Ramiona' },
+        { nazwa: 'Wyciskanie francuskie ze sztangą łamaną', partia: 'Ramiona' },
+        { nazwa: 'Prostowanie ramion na wyciągu (Triceps)', partia: 'Ramiona' },
+        { nazwa: 'Pompki w podporze tyłem (Dipsy na ławce)', partia: 'Ramiona' },
+        { nazwa: 'Allahy (Klęcząc przy wyciągu)', partia: 'Brzuch/Core' },
+        { nazwa: 'Unoszenie nóg w zwisie na drążku', partia: 'Brzuch/Core' },
+        { nazwa: 'Plank (Deska klasyczna/boczna)', partia: 'Brzuch/Core' },
+        { nazwa: 'Ab Wheel (Kółko z klęku)', partia: 'Brzuch/Core' }
+    ];
+
+    let mojeCwiczenia = [...domyslneCwiczenia];
+    let wybraneCwiczenieTymczasowe = null;
+    let wybranaDataFiltru = null; 
+
+    let dzisiejszaData = new Date();
+    let przegladanyRok = dzisiejszaData.getFullYear();
+    let przegladanyMiesiac = dzisiejszaData.getMonth();
+
+    // MODUŁ CZASU (ZMIENNE)
+    let trybCzasu = 'alarm'; 
+    let aktywnyLicznik = null; // Poprawiona nazwa zmiennej w całym kodzie
+    let czasSekundy = 90; 
+    let czyCzasDziała = false;
+
+    async function stworzNoweCwiczenie() {
+        const nazwaInput = document.getElementById('nowe-cwiczenie-nazwa');
+        const partiaInput = document.getElementById('nowe-cwiczenie-partia');
+        const nazwa = nazwaInput.value.trim();
+        const partia = partiaInput.value;
+
+        if (!nazwa) return;
+        if (mojeCwiczenia.some(c => c.nazwa.toLowerCase() === nazwa.toLowerCase())) return alert("To ćwiczenie już istnieje!");
+
+        const { error } = await db.from('wlasne_cwiczenia').insert({ nazwa, partia });
+        if (error) return alert('Nie udało się zapisać: ' + error.message);
+        mojeCwiczenia.push({ nazwa, partia });
+        nazwaInput.value = '';
+        aktualizujInterfejs();
+    }
+
+    // INTERFEJS OBSŁUGI KAFELKA ĆWICZENIA
+    function kliknijKafelekCwiczenia(nazwa, partia) {
+        wybraneCwiczenieTymczasowe = { nazwa, partia };
+        document.getElementById('decyzja-tytul').innerText = `${nazwa} (${partia})`;
+        
+        document.getElementById('sekcja-3-statystyk').classList.add('hidden');
+        document.getElementById('okno-serii').classList.add('hidden');
+        
+        const panel = document.getElementById('panel-decyzyjny');
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function wybierzOpcjeCwiczenia(opcja) {
+        if (!wybraneCwiczenieTymczasowe) return;
+
+        if (opcja === 'trening') {
+            document.getElementById('panel-decyzyjny').classList.add('hidden');
+            otworzOknoSerii(wybraneCwiczenieTymczasowe.nazwa, wybraneCwiczenieTymczasowe.partia);
+        } else if (opcja === 'statystyki') {
+            wyswietlOstatnie3Treningi(wybraneCwiczenieTymczasowe.nazwa);
+        }
+    }
+
+    function wyswietlOstatnie3Treningi(nazwaCwiczenia) {
+        const kontener = document.getElementById('ststystyki-lista-3');
+        kontener.innerHTML = '';
+
+        let wpisy = historia
+            .filter(h => h.nazwa === nazwaCwiczenia)
+            .sort((a, b) => new Date(b.data) - new Date(a.data)) 
+            .slice(0, 3);
+
+        if (wpisy.length === 0) {
+            kontener.innerHTML = `<p class="text-gray-500 italic py-1">Brak wcześniejszych zapisów dla tego ćwiczenia.</p>`;
+        } else {
+            wpisy.forEach(w => {
+                const dataWpisu = new Date(w.data).toLocaleDateString('pl-PL', {day: '2-digit', month: '2-digit', year: 'numeric'});
+                const div = document.createElement('div');
+                div.className = "bg-[#1c2336] p-2 rounded-lg border border-gray-800 text-[11px]";
+                div.innerHTML = `
+                    <div class="flex justify-between text-gray-400 font-medium mb-0.5">
+                        <span>📅 ${dataWpisu}</span>
+                        <span class="text-indigo-400">${w.typ}</span>
+                    </div>
+                    <div>
+                        💪 <span class="text-white font-bold">${w.ciezar} kg</span> x ${w.serie} serii x ${w.powtorzenia} powt.
+                        ${w.chwyt && w.chwyt !== 'Standardowy / Brak' ? `<span class="text-gray-400"> (${w.chwyt})</span>` : ''}
+                    </div>
+                `;
+                kontener.appendChild(div);
+            });
+        }
+        document.getElementById('sekcja-3-statystyk').classList.remove('hidden');
+    }
+
+    function zamknjPanelDecyzyjny() {
+        document.getElementById('panel-decyzyjny').classList.add('hidden');
+        wybraneCwiczenieTymczasowe = null;
+    }
+
+    function otworzOknoSerii(nazwa, partia) {
+        document.getElementById('okno-serii-tytul').innerText = `Ustawienia serii dla: ${nazwa}`;
+        
+        const tagData = document.getElementById('okno-serii-data-tag');
+        if (wybranaDataFiltru) {
+            tagData.innerText = wybranaDataFiltru;
+            tagData.className = "text-[10px] bg-amber-900/60 text-amber-300 font-bold px-2 py-0.5 rounded border border-amber-800";
+        } else {
+            tagData.innerText = "Dzisiaj";
+            tagData.className = "text-[10px] bg-emerald-900/60 text-emerald-300 font-bold px-2 py-0.5 rounded border border-emerald-800";
+        }
+
+        document.getElementById('okno-serii').classList.remove('hidden');
+        document.getElementById('okno-serii').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function anulujZapis() {
+        document.getElementById('okno-serii').classList.add('hidden');
+        wybraneCwiczenieTymczasowe = null;
+    }
+
+    async function zatwierdzTrening() {
+        if (!wybraneCwiczenieTymczasowe) return;
+
+        const ciezar = document.getElementById('input-ciezar').value || 0;
+        const serie = document.getElementById('input-serie').value || 0;
+        const powtorzenia = document.getElementById('input-powtorzenia').value || 0;
+        const typOsprzetu = document.getElementById('input-typ').value;
+        const rodzajChwytu = document.getElementById('input-chwyt').value;
+
+        let finalnaData;
+        if (wybranaDataFiltru) {
+            const części = wybranaDataFiltru.split('.');
+            finalnaData = new Date(części[2], części[1] - 1, części[0], 16, 0, 0).toISOString();
+        } else {
+            finalnaData = new Date().toISOString();
+        }
+
+        const nowyWpis = {
+            id: Date.now(),
+            nazwa: wybraneCwiczenieTymczasowe.nazwa,
+            partia: wybraneCwiczenieTymczasowe.partia,
+            data: finalnaData,
+            ciezar: parseFloat(ciezar),
+            serie, powtorzenia,
+            typ: typOsprzetu,
+            chwyt: rodzajChwytu
+        };
+
+        const { id, ...doZapisu } = nowyWpis;
+        doZapisu.serie = parseInt(doZapisu.serie) || 0;
+        doZapisu.powtorzenia = String(doZapisu.powtorzenia);
+        const { data: zapisany, error } = await db.from('wpisy_treningu').insert(doZapisu).select().single();
+        if (error) return alert('Nie udało się zapisać treningu: ' + error.message);
+        historia.push(mapujWpis(zapisany));
+        
+        document.getElementById('input-ciezar').value = '';
+        document.getElementById('input-serie').value = '';
+        document.getElementById('input-powtorzenia').value = '';
+        document.getElementById('input-typ').selectedIndex = 0;
+        document.getElementById('input-chwyt').selectedIndex = 0;
+        document.getElementById('okno-serii').classList.add('hidden');
+        wybraneCwiczenieTymczasowe = null;
+
+        aktualizujInterfejs();
+    }
+
+    // --- CENTRUM OPERACYJNE MODUŁU CZASU ---
+    function ustawTrybCzasu(tryb) {
+        clearInterval(aktywnyLicznik);
+        czyCzasDziała = false;
+        trybCzasu = tryb;
+        
+        const btnAlarm = document.getElementById('btn-tryb-alarm');
+        const btnStoper = document.getElementById('btn-tryb-stoper');
+        const sekcjaAlarm = document.getElementById('kontrole-alarm');
+        const sekcjaStoper = document.getElementById('kontrole-stoper');
+
+        if (tryb === 'alarm') {
+            czasSekundy = 90;
+            btnAlarm.className = "text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300";
+            btnStoper.className = "text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400";
+            sekcjaAlarm.classList.remove('hidden');
+            sekcjaStoper.classList.add('hidden');
+            document.getElementById('btn-start-alarm').innerText = "Start";
+        } else {
+            czasSekundy = 0;
+            btnStoper.className = "text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-indigo-500/20 text-indigo-300";
+            btnAlarm.className = "text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400";
+            sekcjaStoper.classList.remove('hidden');
+            sekcjaAlarm.classList.add('hidden');
+            document.getElementById('btn-start-stoper').innerText = "Start";
+        }
+        aktualizujWyswietlaczCzasu();
+    }
+
+    function aktualizujWyswietlaczCzasu() {
+        const minuty = Math.floor(czasSekundy / 60).toString().padStart(2, '0');
+        const sekundy = (czasSekundy % 60).toString().padStart(2, '0');
+        document.getElementById('czas-wyswietlacz').innerText = `${minuty}:${sekundy}`;
+    }
+
+    function modyfikujCzas(sekundy) {
+        if (trybCzasu !== 'alarm') return;
+        czasSekundy += sekundy;
+        if (czasSekundy < 0) czasSekundy = 0;
+        aktualizujWyswietlaczCzasu();
+    }
+
+    function ustawSzybkiCzas(sekundy) {
+        if (trybCzasu !== 'alarm') return;
+        clearInterval(aktywnyLicznik);
+        czyCzasDziała = false;
+        document.getElementById('btn-start-alarm').innerText = "Start";
+        czasSekundy = sekundy;
+        aktualizujWyswietlaczCzasu();
+    }
+
+    function przełączCzas() {
+        if (czyCzasDziała) {
+            clearInterval(aktywnyLicznik);
+            czyCzasDziała = false;
+            document.getElementById(trybCzasu === 'alarm' ? 'btn-start-alarm' : 'btn-start-stoper').innerText = "Wznów";
+        } else {
+            czyCzasDziała = true;
+            document.getElementById(trybCzasu === 'alarm' ? 'btn-start-alarm' : 'btn-start-stoper').innerText = "Pauza";
+            
+            aktywnyLicznik = setInterval(() => {
+                if (trybCzasu === 'alarm') {
+                    czasSekundy--;
+                    if (czasSekundy <= 0) {
+                        czasSekundy = 0;
+                        clearInterval(aktywnyLicznik);
+                        czyCzasDziała = false;
+                        document.getElementById('btn-start-alarm').innerText = "Start";
+                        wyemitujSygnalKonca();
+                    }
+                } else {
+                    czasSekundy++;
+                }
+                aktualizujWyswietlaczCzasu();
+            }, 1000);
+        }
+    }
+
+    function resetujStoper() {
+        clearInterval(aktywnyLicznik);
+        czyCzasDziała = false;
+        czasSekundy = 0;
+        document.getElementById('btn-start-stoper').innerText = "Start";
+        aktualizujWyswietlaczCzasu();
+    }
+
+    function wyemitujSygnalKonca() {
+        try {
+            const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+            const oscylator = ctxAudio.createOscillator();
+            const wezelGlosnosci = ctxAudio.createGain();
+            
+            oscylator.type = 'sine';
+            oscylator.frequency.setValueAtTime(587.33, ctxAudio.currentTime);
+            wezelGlosnosci.gain.setValueAtTime(0.1, ctxAudio.currentTime);
+            
+            oscylator.connect(wezelGlosnosci);
+            wezelGlosnosci.connect(ctxAudio.destination);
+            
+            oscylator.start();
+            oscylator.stop(ctxAudio.currentTime + 0.3);
+        } catch(e) { console.log("AudioContext brak wsparcia"); }
+
+        if (navigator.vibrate) {
+            navigator.vibrate([200, 100, 200]);
+        }
+        document.getElementById('czas-wyswietlacz').innerText = "KONIEC!";
+    }
+
+    // --- KLASYCZNY RDZEŃ KALENDARZA I INTERFEJSU ---
+    async function usunWpis(idWpisu) {
+        if(confirm("Usunąć to ćwiczenie z historii?")) {
+            const { error } = await db.from('wpisy_treningu').delete().eq('id', idWpisu);
+            if (error) return alert('Nie udało się usunąć: ' + error.message);
+            historia = historia.filter(h => h.id !== idWpisu);
+            aktualizujInterfejs();
+        }
+    }
+
+    async function wyczyscCalymDzien() {
+        if (!wybranaDataFiltru) return;
+        if(confirm(`Czy na pewno chcesz usunąć WSZYSTKIE wpisy z dnia ${wybranaDataFiltru}?`)) {
+            const idy = historia.filter(h => new Date(h.data).toLocaleDateString() === wybranaDataFiltru).map(h => h.id);
+            const { error } = await db.from('wpisy_treningu').delete().in('id', idy);
+            if (error) return alert('Nie udało się usunąć: ' + error.message);
+            historia = historia.filter(h => !idy.includes(h.id));
+            wybranaDataFiltru = null;
+            aktualizujInterfejs();
+        }
+    }
+
+    function czyRobioneDzisiaj(nazwaCwiczenia) {
+        const celownik = wybranaDataFiltru || new Date().toLocaleDateString();
+        return historia.some(h => h.nazwa === nazwaCwiczenia && new Date(h.data).toLocaleDateString() === celownik);
+    }
+
+    function dniOdOstatniegoRazus(nazwaCwiczenia) {
+        const wpisy = historia.filter(h => h.nazwa === nazwaCwiczenia);
+        if (wpisy.length === 0) return "nigdy";
+        wpisy.sort((a, b) => new Date(b.data) - new Date(a.data));
+        const roznica = new Date() - new Date(wpisy[0].data);
+        const dni = Math.floor(roznica / (1000 * 60 * 60 * 24));
+        return (dni === 0 ? "dzisiaj" : `${dni} dni temu`) + ` · ${wpisy[0].ciezar} kg × ${wpisy[0].serie} × ${wpisy[0].powtorzenia}`;
+    }
+
+    function obliczSugestie() {
+        const dostepne = mojeCwiczenia.filter(c => !czyRobioneDzisiaj(c.nazwa));
+        if (mojeCwiczenia.length === 0) return "Dodaj ćwiczenia do bazy!";
+        if (dostepne.length === 0) return "Wszystkie ćwiczenia wykonane dla tego widoku. Czas na odpoczynek!";
+        
+        let najlepsze = null;
+        let najstarszaData = new Date();
+
+        for (let c of dostepne) {
+            const wpisy = historia.filter(h => h.nazwa === c.nazwa);
+            if (wpisy.length === 0) return `${c.nazwa} (${c.partia}) — Nowość! Zrób to dzisiaj.`;
+            
+            wpisy.sort((a, b) => new Date(b.data) - new Date(a.data));
+            const ostatni = new Date(wpisy[0].data);
+            if (ostatni < najstarszaData) {
+                najstarszaData = ostatni;
+                najlepsze = c;
+            }
+        }
+        if (!najlepsze) return "Wybierz dowolne ćwiczenie.";
+        const dni = Math.floor((new Date() - najstarszaData) / (1000 * 60 * 60 * 24));
+        return `${najlepsze.nazwa} — Ostatni raz robione: ${dni} dni temu.`;
+    }
+
+    function zmienMiesiac(kierunek) {
+        przegladanyMiesiac += kierunek;
+        if (przegladanyMiesiac > 11) {
+            przegladanyMiesiac = 0;
+            przegladanyRok++;
+        } else if (przegladanyMiesiac < 0) {
+            przegladanyMiesiac = 11;
+            przegladanyRok--;
+        }
+        generujKalendarz();
+    }
+
+    function generujKalendarz() {
+        const kontenerDni = document.getElementById('kalendarz-dni');
+        kontenerDni.innerHTML = '';
+
+        const nazwyMiesiecy = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+        document.getElementById('kalendarz-miesiac').innerText = `${nazwyMiesiecy[przegladanyMiesiac]} ${przegladanyRok}`;
+
+        const pierwszyDzienMiesiaca = new Date(przegladanyRok, przegladanyMiesiac, 1).getDay();
+        const przesuniecie = pierwszyDzienMiesiaca === 0 ? 6 : pierwszyDzienMiesiaca - 1;
+        const dniWMiesiacu = new Date(przegladanyRok, przegladanyMiesiac + 1, 0).getDate();
+
+        for (let i = 0; i < przesuniecie; i++) {
+            kontenerDni.appendChild(document.createElement('div'));
+        }
+
+        for (let dzien = 1; dzien <= dniWMiesiacu; dzien++) {
+            const aktualnaDataString = new Date(przegladanyRok, przegladanyMiesiac, dzien).toLocaleDateString();
+            const czyBylTrening = historia.some(h => new Date(h.data).toLocaleDateString() === aktualnaDataString);
+            const dzienBtn = document.createElement('button');
+            dzienBtn.innerText = dzien;
+            
+            let klasy = "aspect-square rounded-lg flex items-center justify-center border transition font-bold ";
+            if (czyBylTrening) {
+                klasy += "bg-indigo-600/40 text-indigo-300 border-indigo-500/50 hover:bg-indigo-600/60";
+            } else {
+                klasy += "bg-[#1e2640]/40 text-gray-400 border-gray-800 hover:border-gray-700";
+            }
+            if (wybranaDataFiltru === aktualnaDataString) {
+                klasy += " ring-2 ring-amber-400 border-transparent text-amber-300";
+            }
+
+            dzienBtn.className = klasy;
+            dzienBtn.onclick = () => {
+                wybranaDataFiltru = (wybranaDataFiltru === aktualnaDataString) ? null : aktualnaDataString;
+                aktualizujInterfejs();
+            };
+            kontenerDni.appendChild(dzienBtn);
+        }
+    }
+
+    function aktualizujInterfejs() {
+        document.getElementById('sugestia-tekst').innerText = obliczSugestie();
+        generujKalendarz();
+
+        const kontenerPartii = document.getElementById('kontener-partii');
+        kontenerPartii.innerHTML = '';
+
+        const partie = ["Klatka", "Plecy", "Nogi", "Barki", "Ramiona", "Brzuch/Core"];
+
+        partie.forEach(partia => {
+            const cwiczeniaZPartii = mojeCwiczenia.filter(c => c.partia === partia);
+            if (cwiczeniaZPartii.length === 0) return;
+
+            const partiaSekcja = document.createElement('div');
+            partiaSekcja.className = "bg-[#131a2c]/60 border border-gray-800/80 rounded-xl p-3";
+            partiaSekcja.innerHTML = `
+                <h3 class="text-[11px] font-black uppercase text-indigo-400 tracking-wider mb-2 border-b border-gray-800/60 pb-1">${partia}</h3>
+                <div class="space-y-1.5" id="lista-${partia}"></div>
+            `;
+            kontenerPartii.appendChild(partiaSekcja);
+
+            const listaKontener = document.getElementById(`lista-${partia}`);
+
+            cwiczeniaZPartii.forEach(cwiczenie => {
+                const zrobione = czyRobioneDzisiaj(cwiczenie.nazwa);
+                const ostatnio = dniOdOstatniegoRazus(cwiczenie.nazwa);
+                const kafelek = document.createElement('div');
+
+                if (zrobione) {
+                    kafelek.className = "bg-gray-900/30 border border-gray-800/40 rounded-lg p-2.5 flex justify-between items-center text-gray-500 opacity-40 cursor-not-allowed";
+                    kafelek.innerHTML = `
+                        <div class="text-left">
+                            <p class="text-xs font-semibold line-through">${cwiczenie.nazwa}</p>
+                            <p class="text-[10px]">Zrobione w tym dniu</p>
+                        </div>
+                        <span class="text-[9px] bg-gray-800 px-2 py-0.5 rounded font-bold">OK</span>
+                    `;
+                } else {
+                    kafelek.className = "bg-[#182035]/60 hover:bg-[#1f2945] border border-gray-800 rounded-lg p-2.5 flex justify-between items-center transition cursor-pointer active:scale-[0.99]";
+                    kafelek.onclick = () => kliknijKafelekCwiczenia(cwiczenie.nazwa, cwiczenie.partia);
+                    kafelek.innerHTML = `
+                        <div class="text-left">
+                            <p class="text-xs font-semibold text-white">${cwiczenie.nazwa}</p>
+                            <p class="text-[10px] text-gray-400">Ostatnio: <span class="text-indigo-300">${ostatnio}</span></p>
+                        </div>
+                        <span class="text-[10px] bg-indigo-950 text-indigo-400 font-bold px-2 py-0.5 rounded border border-indigo-900/60">Opcje</span>
+                    `;
+                }
+                listaKontener.appendChild(kafelek);
+            });
+        });
+
+        const historiaKontener = document.getElementById('historia-lista');
+        historiaKontener.innerHTML = '';
+        const tytulUI = document.getElementById('historia-tytul');
+        const btnWszystko = document.getElementById('btn-pokaz-wszystko');
+        const btnDzienCzysc = document.getElementById('btn-wyczysc-dzien');
+
+        let wyswietlanaHistoria = [...historia];
+        if (wybranaDataFiltru) {
+            wyswietlanaHistoria = historia.filter(h => new Date(h.data).toLocaleDateString() === wybranaDataFiltru);
+            tytulUI.innerText = `Trening z dnia: ${wybranaDataFiltru}`;
+            btnWszystko.classList.remove('hidden');
+            btnDzienCzysc.classList.remove('hidden');
+        } else {
+            tytulUI.innerText = `Ostatnie 10 wpisów`;
+            btnWszystko.classList.add('hidden');
+            btnDzienCzysc.classList.add('hidden');
+        }
+
+        if (wyswietlanaHistoria.length === 0) {
+            historiaKontener.innerHTML = `<p class="text-gray-500 italic text-center py-2">Brak wpisów.</p>`;
+        } else {
+            wyswietlanaHistoria.sort((a, b) => new Date(b.data) - new Date(a.data));
+            if (!wybranaDataFiltru) wyswietlanaHistoria = wyswietlanaHistoria.slice(0, 10);
+            wyswietlanaHistoria.forEach(h => {
+                const div = document.createElement('div');
+                div.className = "bg-[#1c2336] p-2.5 rounded-lg border border-gray-800 flex justify-between items-center gap-2";
+                const dataFormat = new Date(h.data).toLocaleDateString('pl-PL', {day: '2-digit', month:'2-digit', hour: '2-digit', minute:'2-digit'});
+                
+                const typInfo = h.typ ? `• ${h.typ}` : '';
+                const chwytInfo = h.chwyt && h.chwyt !== "Standardowy / Brak" ? `• Chwyt: ${h.chwyt}` : '';
+
+                div.innerHTML = `
+                    <div class="flex flex-col gap-0.5 flex-1">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-200 font-bold text-xs">${h.nazwa}</span>
+                            <span class="text-[9px] text-gray-500">${dataFormat}</span>
+                        </div>
+                        <div class="text-[10px] text-indigo-400 flex flex-wrap gap-1 items-center">
+                            💪 <span class="text-gray-300 font-semibold">${h.ciezar} kg</span> x ${h.serie} serii x ${h.powtorzenia} powt. 
+                            <span class="text-gray-500">${typInfo} ${chwytInfo}</span>
+                        </div>
+                    </div>
+                    <button onclick="usunWpis(${h.id})" class="text-gray-500 hover:text-red-400 p-1 rounded hover:bg-red-950/40 transition text-xs" title="Usuń ćwiczenie">
+                        🗑️
+                    </button>
+                `;
+                historiaKontener.appendChild(div);
+            });
+        }
+    }
+
+    // --- LOGOWANIE I DANE Z SUPABASE ---
+    let aktualnyUzytkownik = null;
+
+    function mapujWpis(r) {
+        return { id: r.id, nazwa: r.nazwa, partia: r.partia, data: r.data, ciezar: Number(r.ciezar), serie: r.serie, powtorzenia: r.powtorzenia, typ: r.typ, chwyt: r.chwyt };
+    }
+
+    async function wczytajDane() {
+        const [w, c] = await Promise.all([
+            db.from('wpisy_treningu').select('*').order('data', { ascending: true }),
+            db.from('wlasne_cwiczenia').select('nazwa, partia')
+        ]);
+        if (w.error || c.error) return alert('Błąd wczytywania danych: ' + (w.error || c.error).message);
+        historia = w.data.map(mapujWpis);
+        mojeCwiczenia = [...domyslneCwiczenia, ...c.data];
+        aktualizujInterfejs();
+    }
+
+    async function pokazAplikacje(sesja) {
+        const zalogowany = !!sesja;
+        document.getElementById('ekran-logowania').classList.toggle('hidden', zalogowany);
+        document.getElementById('aplikacja').classList.toggle('hidden', !zalogowany);
+        if (zalogowany) {
+            await wczytajDane();
+        } else {
+            historia = [];
+            mojeCwiczenia = [...domyslneCwiczenia];
+            wybranaDataFiltru = null;
+            aktualizujInterfejs();
+        }
+    }
+
+    async function zaloguj(e) {
+        e.preventDefault();
+        const blad = document.getElementById('login-blad');
+        blad.classList.add('hidden');
+        const { error } = await db.auth.signInWithPassword({
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-haslo').value
+        });
+        if (error) {
+            blad.innerText = 'Nieprawidłowy e-mail lub hasło.';
+            blad.classList.remove('hidden');
+        } else {
+            document.getElementById('login-haslo').value = '';
+        }
+    }
+
+    async function wyloguj() {
+        await db.auth.signOut();
+    }
+
+    db.auth.onAuthStateChange((event, sesja) => {
+        const id = sesja ? sesja.user.id : null;
+        if (id === aktualnyUzytkownik) return;
+        aktualnyUzytkownik = id;
+        setTimeout(() => pokazAplikacje(sesja), 0);
+    });
+
+    aktualizujInterfejs();
+</script>
+</body>
+</html>
