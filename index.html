@@ -84,6 +84,11 @@
                 <p id="waga-info" class="text-[11px] text-gray-400 mb-1"></p>
                 <div id="waga-wykres"></div>
             </div>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+                <span class="text-[10px] uppercase font-bold text-gray-500 tracking-wider mr-1">Kopia zapasowa</span>
+                <button onclick="eksportujTreningi()" class="text-xs bg-gray-800 hover:bg-indigo-950 text-gray-200 px-3 py-1.5 rounded-lg border border-gray-700 transition">⬇ Treningi (CSV)</button>
+                <button onclick="eksportujWage()" class="text-xs bg-gray-800 hover:bg-indigo-950 text-gray-200 px-3 py-1.5 rounded-lg border border-gray-700 transition">⬇ Waga (CSV)</button>
+            </div>
         </div>
 
         <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
@@ -982,6 +987,54 @@
         }
     }
 
+    // --- EKSPORT DO CSV ---
+    function pobierzCSV(nazwaPliku, naglowki, wiersze) {
+        const esc = v => {
+            let t = String(v ?? '');
+            if (/^[=+\-@]/.test(t)) t = "'" + t; // ochrona przed formułami w Excelu
+            return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+        };
+        const csv = [naglowki, ...wiersze].map(r => r.map(esc).join(';')).join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = nazwaPliku;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function eksportujTreningi() {
+        if (!historia.length) return alert('Brak treningów do wyeksportowania.');
+        const dane = [...historia].sort((a, b) => new Date(a.data) - new Date(b.data));
+        pobierzCSV(`huragancsmgym_treningi_${dataISO(new Date())}.csv`,
+            ['Data', 'Godzina', 'Ćwiczenie', 'Partia', 'Ciężar (kg)', 'Serie', 'Powtórzenia', 'Typ osprzętu', 'Chwyt'],
+            dane.map(h => {
+                const d = new Date(h.data);
+                return [dataISO(d), d.toTimeString().slice(0, 5), h.nazwa, h.partia, String(h.ciezar).replace('.', ','), h.serie, h.powtorzenia, h.typ, h.chwyt];
+            }));
+    }
+
+    function eksportujWage() {
+        if (!wagi.length) return alert('Brak wpisów wagi do wyeksportowania.');
+        pobierzCSV(`huragancsmgym_waga_${dataISO(new Date())}.csv`,
+            ['Data', 'Waga (kg)'],
+            wagi.map(w => [w.data, String(w.waga).replace('.', ',')]));
+    }
+
+    async function pobierzWszystkieWpisy() {
+        const wszystkie = [];
+        for (let od = 0; ; od += 1000) {
+            const { data, error } = await db.from('wpisy_treningu').select('*')
+                .order('data', { ascending: true }).order('id', { ascending: true })
+                .range(od, od + 999);
+            if (error) return { error };
+            wszystkie.push(...data);
+            if (data.length < 1000) return { data: wszystkie };
+        }
+    }
+
     // --- LOGOWANIE I DANE Z SUPABASE ---
     let aktualnyUzytkownik = null;
     let stanZaladowany = false;
@@ -992,7 +1045,7 @@
 
     async function wczytajDane() {
         const [w, c, wg] = await Promise.all([
-            db.from('wpisy_treningu').select('*').order('data', { ascending: true }),
+            pobierzWszystkieWpisy(),
             db.from('wlasne_cwiczenia').select('nazwa, partia'),
             db.from('waga_ciala').select('data, waga').order('data', { ascending: true })
         ]);
