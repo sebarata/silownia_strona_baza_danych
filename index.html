@@ -289,6 +289,35 @@
         }
     }
 
+    function zbudujWykres(wpisy) {
+        const dane = [...wpisy].reverse(); // od najstarszego do najnowszego
+        const n = dane.length;
+        const wagi = dane.map(w => w.ciezar);
+        const min = Math.min(...wagi), max = Math.max(...wagi);
+        const x = i => n === 1 ? 150 : 45 + i * (210 / (n - 1));
+        const y = w => max === min ? 62 : 88 - ((w - min) / (max - min)) * 52;
+        let svg = `<svg viewBox="0 0 300 120" class="w-full h-auto">`;
+        if (n > 1) {
+            svg += `<polyline points="${dane.map((w, i) => x(i) + ',' + y(w.ciezar)).join(' ')}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round"/>`;
+        }
+        dane.forEach((w, i) => {
+            const data = new Date(w.data).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+            const kolor = i === n - 1 ? '#34d399' : '#818cf8';
+            svg += `<circle cx="${x(i)}" cy="${y(w.ciezar)}" r="4.5" fill="${kolor}"/>
+                <text x="${x(i)}" y="${y(w.ciezar) - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f4f6">${w.ciezar} kg</text>
+                <text x="${x(i)}" y="112" text-anchor="middle" font-size="10" fill="#9ca3af">${data}</text>`;
+        });
+        svg += `</svg>`;
+        const roznica = Math.round((dane[n - 1].ciezar - dane[0].ciezar) * 100) / 100;
+        const podpis = n > 1
+            ? `<p class="text-[11px] text-center mt-1 ${roznica > 0 ? 'text-emerald-400' : roznica < 0 ? 'text-red-400' : 'text-gray-400'}">${roznica > 0 ? '+' : ''}${roznica} kg ${n === 2 ? 'względem poprzedniego razu' : 'względem pierwszego z tych 3 razy'}</p>`
+            : '';
+        const div = document.createElement('div');
+        div.className = "bg-[#1c2336] p-2 rounded-lg border border-gray-800 mb-1.5";
+        div.innerHTML = `<p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider mb-1">Ciężar w czasie</p>${svg}${podpis}`;
+        return div;
+    }
+
     function wyswietlOstatnie3Treningi(nazwaCwiczenia) {
         const kontener = document.getElementById('ststystyki-lista-3');
         kontener.innerHTML = '';
@@ -301,6 +330,7 @@
         if (wpisy.length === 0) {
             kontener.innerHTML = `<p class="text-gray-500 italic py-1">Brak wcześniejszych zapisów dla tego ćwiczenia.</p>`;
         } else {
+            kontener.appendChild(zbudujWykres(wpisy));
             wpisy.forEach(w => {
                 const dataWpisu = new Date(w.data).toLocaleDateString('pl-PL', {day: '2-digit', month: '2-digit', year: 'numeric'});
                 const div = document.createElement('div');
@@ -584,6 +614,7 @@
         const pierwszyDzienMiesiaca = new Date(przegladanyRok, przegladanyMiesiac, 1).getDay();
         const przesuniecie = pierwszyDzienMiesiaca === 0 ? 6 : pierwszyDzienMiesiaca - 1;
         const dniWMiesiacu = new Date(przegladanyRok, przegladanyMiesiac + 1, 0).getDate();
+        const dzisiajString = new Date().toLocaleDateString();
 
         for (let i = 0; i < przesuniecie; i++) {
             kontenerDni.appendChild(document.createElement('div'));
@@ -593,7 +624,10 @@
             const aktualnaDataString = new Date(przegladanyRok, przegladanyMiesiac, dzien).toLocaleDateString();
             const czyBylTrening = historia.some(h => new Date(h.data).toLocaleDateString() === aktualnaDataString);
             const dzienBtn = document.createElement('button');
-            dzienBtn.innerText = dzien;
+            const czyDzisiaj = aktualnaDataString === dzisiajString;
+            dzienBtn.innerHTML = czyDzisiaj
+                ? `<span class="relative">${dzien}<span class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-emerald-400"></span></span>`
+                : dzien;
             
             let klasy = "aspect-square rounded-lg flex items-center justify-center border transition font-bold ";
             if (czyBylTrening) {
@@ -603,6 +637,8 @@
             }
             if (wybranaDataFiltru === aktualnaDataString) {
                 klasy += " ring-2 ring-amber-400 border-transparent text-amber-300";
+            } else if (czyDzisiaj) {
+                klasy += " ring-2 ring-emerald-400 border-transparent text-white";
             }
 
             dzienBtn.className = klasy;
