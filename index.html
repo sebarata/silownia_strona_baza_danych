@@ -35,6 +35,37 @@
             </button>
         </header>
 
+        <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">⏱️ Kontrola Czasu</h3>
+                <div class="flex gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-gray-800">
+                    <button id="btn-tryb-alarm" onclick="ustawTrybCzasu('alarm')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300">Minutnik</button>
+                    <button id="btn-tryb-stoper" onclick="ustawTrybCzasu('stoper')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400">Stoper</button>
+                </div>
+            </div>
+
+            <div id="czas-wyswietlacz" class="text-3xl font-black text-white text-center my-1 tracking-widest font-mono">01:30</div>
+
+            <div id="kontrole-alarm" class="space-y-3 mt-2">
+                <div class="flex justify-center gap-1.5">
+                    <button onclick="modyfikujCzas(-30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-30s</button>
+                    <button onclick="modyfikujCzas(-10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-10s</button>
+                    <button onclick="przełączCzas()" id="btn-start-alarm" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-5 py-1 rounded-xl transition">Start</button>
+                    <button onclick="modyfikujCzas(10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+10s</button>
+                    <button onclick="modyfikujCzas(30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+30s</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800/60">
+                    <button onclick="ustawSzybkiCzas(60)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Krótka (60s)</button>
+                    <button onclick="ustawSzybkiCzas(120)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Długa (120s)</button>
+                </div>
+            </div>
+
+            <div id="kontrole-stoper" class="hidden flex justify-center gap-2 mt-3">
+                <button onclick="przełączCzas()" id="btn-start-stoper" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-1.5 rounded-xl transition">Start</button>
+                <button onclick="resetujStoper()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs px-4 py-1.5 rounded-xl transition">Reset</button>
+            </div>
+        </div>
+
         <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
             <section>
                 <h2 class="text-sm font-black uppercase tracking-wider text-white pb-2 mb-4 border-b-2 border-indigo-500/60">🏋️ Wybór ćwiczenia</h2>
@@ -137,38 +168,7 @@
         </div>
             </section>
             <section class="mt-8 lg:mt-0">
-                <h2 class="text-sm font-black uppercase tracking-wider text-white pb-2 mb-4 border-b-2 border-indigo-500/60">📅 Podgląd historii</h2>
-        <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
-            <div class="flex justify-between items-center mb-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">⏱️ Kontrola Czasu</h3>
-                <div class="flex gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-gray-800">
-                    <button id="btn-tryb-alarm" onclick="ustawTrybCzasu('alarm')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300">Minutnik</button>
-                    <button id="btn-tryb-stoper" onclick="ustawTrybCzasu('stoper')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400">Stoper</button>
-                </div>
-            </div>
-
-            <div id="czas-wyswietlacz" class="text-3xl font-black text-white text-center my-1 tracking-widest font-mono">01:30</div>
-
-            <div id="kontrole-alarm" class="space-y-3 mt-2">
-                <div class="flex justify-center gap-1.5">
-                    <button onclick="modyfikujCzas(-30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-30s</button>
-                    <button onclick="modyfikujCzas(-10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-10s</button>
-                    <button onclick="przełączCzas()" id="btn-start-alarm" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-5 py-1 rounded-xl transition">Start</button>
-                    <button onclick="modyfikujCzas(10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+10s</button>
-                    <button onclick="modyfikujCzas(30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+30s</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800/60">
-                    <button onclick="ustawSzybkiCzas(60)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Krótka (60s)</button>
-                    <button onclick="ustawSzybkiCzas(120)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Długa (120s)</button>
-                </div>
-            </div>
-
-            <div id="kontrole-stoper" class="hidden flex justify-center gap-2 mt-3">
-                <button onclick="przełączCzas()" id="btn-start-stoper" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-1.5 rounded-xl transition">Start</button>
-                <button onclick="resetujStoper()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs px-4 py-1.5 rounded-xl transition">Reset</button>
-            </div>
-        </div>
-
+                <h2 class="text-sm font-black uppercase tracking-wider text-white pb-2 mb-4 border-b-2 border-indigo-500/60">📅 Podgląd treningów</h2>
         <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
             <div class="flex justify-between items-center mb-3">
                 <div class="flex items-center gap-3">
