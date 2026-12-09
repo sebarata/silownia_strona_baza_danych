@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GymFlow Ultimate</title>
+    <title>HuraganCSMGYM</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <style>
@@ -15,7 +15,7 @@
 
     <div id="ekran-logowania" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f19] px-4">
         <form onsubmit="zaloguj(event)" class="w-full max-w-xs bg-[#131a2c] border border-gray-800 rounded-2xl p-5 space-y-3">
-            <h1 class="text-2xl font-black text-white tracking-tight text-center">GYM<span class="text-indigo-500">FLOW</span></h1>
+            <h1 class="text-2xl font-black text-white tracking-tight text-center">Huragan<span class="text-indigo-500">CSMGYM</span></h1>
             <input id="login-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
             <input id="login-haslo" type="password" required placeholder="Hasło" autocomplete="current-password" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
             <p id="login-blad" class="hidden text-xs text-red-400"></p>
@@ -23,11 +23,11 @@
         </form>
     </div>
 
-    <div id="aplikacja" class="hidden max-w-md mx-auto px-4 pt-6">
+    <div id="aplikacja" class="hidden max-w-md lg:max-w-5xl mx-auto px-4 pt-6">
         
         <header class="flex justify-between items-center mb-5">
             <div>
-                <h1 class="text-2xl font-black text-white tracking-tight">GYM<span class="text-indigo-500">FLOW</span></h1>
+                <h1 class="text-2xl font-black text-white tracking-tight">Huragan<span class="text-indigo-500">CSMGYM</span></h1>
                 <p class="text-xs text-gray-400">Asystent Treningu Intuicyjnego</p>
             </div>
             <button onclick="wyloguj()" class="text-xs bg-gray-800 hover:bg-red-950 text-gray-400 hover:text-red-400 px-3 py-1.5 rounded-lg border border-gray-700 transition">
@@ -35,37 +35,9 @@
             </button>
         </header>
 
-        <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
-            <div class="flex justify-between items-center mb-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">⏱️ Kontrola Czasu</h3>
-                <div class="flex gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-gray-800">
-                    <button id="btn-tryb-alarm" onclick="ustawTrybCzasu('alarm')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300">Minutnik</button>
-                    <button id="btn-tryb-stoper" onclick="ustawTrybCzasu('stoper')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400">Stoper</button>
-                </div>
-            </div>
-
-            <div id="czas-wyswietlacz" class="text-3xl font-black text-white text-center my-1 tracking-widest font-mono">01:30</div>
-
-            <div id="kontrole-alarm" class="space-y-3 mt-2">
-                <div class="flex justify-center gap-1.5">
-                    <button onclick="modyfikujCzas(-30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-30s</button>
-                    <button onclick="modyfikujCzas(-10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-10s</button>
-                    <button onclick="przełączCzas()" id="btn-start-alarm" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-5 py-1 rounded-xl transition">Start</button>
-                    <button onclick="modyfikujCzas(10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+10s</button>
-                    <button onclick="modyfikujCzas(30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+30s</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800/60">
-                    <button onclick="ustawSzybkiCzas(60)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Krótka (60s)</button>
-                    <button onclick="ustawSzybkiCzas(120)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Długa (120s)</button>
-                </div>
-            </div>
-
-            <div id="kontrole-stoper" class="hidden flex justify-center gap-2 mt-3">
-                <button onclick="przełączCzas()" id="btn-start-stoper" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-1.5 rounded-xl transition">Start</button>
-                <button onclick="resetujStoper()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs px-4 py-1.5 rounded-xl transition">Reset</button>
-            </div>
-        </div>
-
+        <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+            <section>
+                <h2 class="text-sm font-black uppercase tracking-wider text-white pb-2 mb-4 border-b-2 border-indigo-500/60">🏋️ Wybór ćwiczenia</h2>
         <div class="bg-gradient-to-br from-indigo-900/40 to-slate-900 border border-indigo-500/30 rounded-2xl p-4 mb-5 shadow-lg">
             <div class="flex items-center gap-2 mb-1">
                 <span class="flex h-2 w-2 relative">
@@ -75,20 +47,6 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Priorytet (Najdawniej robione)</h2>
             </div>
             <p id="sugestia-tekst" class="text-sm font-semibold text-white leading-snug">Analiza danych...</p>
-        </div>
-
-        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
-            <div class="flex justify-between items-center mb-3">
-                <div class="flex items-center gap-3">
-                    <button onclick="zmienMiesiac(-1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">◀</button>
-                    <h3 id="kalendarz-miesiac" class="text-sm font-bold text-gray-200 min-w-[100px] text-center">Miesiąc Rok</h3>
-                    <button onclick="zmienMiesiac(1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">▶</button>
-                </div>
-            </div>
-            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-500 uppercase mb-1">
-                <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pi</div><div>So</div><div>Nd</div>
-            </div>
-            <div id="kalendarz-dni" class="grid grid-cols-7 gap-1 text-xs font-medium"></div>
         </div>
 
         <div id="panel-decyzyjny" class="hidden bg-[#131a2c] border border-indigo-500/40 rounded-2xl p-4 mb-5 shadow-lg">
@@ -159,20 +117,7 @@
 
         <div class="mb-5">
             <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Baza Ćwiczeń</h2>
-            <div id="kontener-partii" class="space-y-3 max-h-[380px] overflow-y-auto no-scrollbar pr-1"></div>
-        </div>
-
-        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4">
-            <div class="flex justify-between items-center mb-3">
-                <div class="flex flex-col">
-                    <h2 id="historia-tytul" class="text-xs font-bold uppercase tracking-wider text-gray-400">Historia treningów</h2>
-                    <button id="btn-pokaz-wszystko" onclick="wybranaDataFiltru = null; aktualizujInterfejs();" class="hidden text-[10px] text-indigo-400 text-left hover:underline mt-0.5">Pokaż całość</button>
-                </div>
-                <button id="btn-wyczysc-dzien" onclick="wyczyscCalymDzien()" class="hidden text-[10px] bg-red-950/60 border border-red-900 text-red-400 hover:bg-red-900 hover:text-white px-2 py-1 rounded transition font-medium">
-                    🗑️ Wyczyść ten dzień
-                </button>
-            </div>
-            <div id="historia-lista" class="space-y-2 max-h-[200px] overflow-y-auto no-scrollbar text-xs"></div>
+            <div id="kontener-partii" class="space-y-3 max-h-[380px] lg:max-h-[560px] overflow-y-auto no-scrollbar pr-1"></div>
         </div>
 
         <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mt-5">
@@ -189,6 +134,68 @@
                 </select>
             </div>
             <button onclick="stworzNoweCwiczenie()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium text-xs py-2 rounded-xl transition">Zapisz ćwiczenie</button>
+        </div>
+            </section>
+            <section class="mt-8 lg:mt-0">
+                <h2 class="text-sm font-black uppercase tracking-wider text-white pb-2 mb-4 border-b-2 border-indigo-500/60">📅 Podgląd historii</h2>
+        <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">⏱️ Kontrola Czasu</h3>
+                <div class="flex gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-gray-800">
+                    <button id="btn-tryb-alarm" onclick="ustawTrybCzasu('alarm')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition bg-amber-500/20 text-amber-300">Minutnik</button>
+                    <button id="btn-tryb-stoper" onclick="ustawTrybCzasu('stoper')" class="text-[10px] font-bold px-2.5 py-1 rounded-md transition text-gray-400">Stoper</button>
+                </div>
+            </div>
+
+            <div id="czas-wyswietlacz" class="text-3xl font-black text-white text-center my-1 tracking-widest font-mono">01:30</div>
+
+            <div id="kontrole-alarm" class="space-y-3 mt-2">
+                <div class="flex justify-center gap-1.5">
+                    <button onclick="modyfikujCzas(-30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-30s</button>
+                    <button onclick="modyfikujCzas(-10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">-10s</button>
+                    <button onclick="przełączCzas()" id="btn-start-alarm" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-5 py-1 rounded-xl transition">Start</button>
+                    <button onclick="modyfikujCzas(10)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+10s</button>
+                    <button onclick="modyfikujCzas(30)" class="bg-[#1e2640] hover:bg-[#253052] text-gray-300 font-bold text-xs px-2.5 py-1 rounded-xl transition">+30s</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800/60">
+                    <button onclick="ustawSzybkiCzas(60)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Krótka (60s)</button>
+                    <button onclick="ustawSzybkiCzas(120)" class="bg-[#182035] hover:bg-[#1f2945] text-xs text-gray-300 py-1.5 rounded-xl border border-gray-800 transition font-medium">⏳ Długa (120s)</button>
+                </div>
+            </div>
+
+            <div id="kontrole-stoper" class="hidden flex justify-center gap-2 mt-3">
+                <button onclick="przełączCzas()" id="btn-start-stoper" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-1.5 rounded-xl transition">Start</button>
+                <button onclick="resetujStoper()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium text-xs px-4 py-1.5 rounded-xl transition">Reset</button>
+            </div>
+        </div>
+
+        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="zmienMiesiac(-1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">◀</button>
+                    <h3 id="kalendarz-miesiac" class="text-sm font-bold text-gray-200 min-w-[100px] text-center">Miesiąc Rok</h3>
+                    <button onclick="zmienMiesiac(1)" class="text-gray-400 hover:text-white bg-[#1e2640] hover:bg-[#253052] px-2.5 py-1 rounded-lg text-xs font-bold transition">▶</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-500 uppercase mb-1">
+                <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pi</div><div>So</div><div>Nd</div>
+            </div>
+            <div id="kalendarz-dni" class="grid grid-cols-7 gap-1 text-xs font-medium"></div>
+        </div>
+
+        <div class="bg-[#131a2c] border border-gray-800 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex flex-col">
+                    <h2 id="historia-tytul" class="text-xs font-bold uppercase tracking-wider text-gray-400">Historia treningów</h2>
+                    <button id="btn-pokaz-wszystko" onclick="wybranaDataFiltru = null; aktualizujInterfejs();" class="hidden text-[10px] text-indigo-400 text-left hover:underline mt-0.5">Pokaż całość</button>
+                </div>
+                <button id="btn-wyczysc-dzien" onclick="wyczyscCalymDzien()" class="hidden text-[10px] bg-red-950/60 border border-red-900 text-red-400 hover:bg-red-900 hover:text-white px-2 py-1 rounded transition font-medium">
+                    🗑️ Wyczyść ten dzień
+                </button>
+            </div>
+            <div id="historia-lista" class="space-y-2 max-h-[200px] lg:max-h-[420px] overflow-y-auto no-scrollbar text-xs"></div>
+        </div>
+            </section>
         </div>
 
     </div>
