@@ -30,10 +30,35 @@
                 <h1 class="text-2xl font-black text-white tracking-tight">Huragan<span class="text-indigo-500">CSMGYM</span></h1>
                 <p class="text-xs text-gray-400">Asystent Treningu Intuicyjnego</p>
             </div>
-            <button onclick="wyloguj()" class="text-xs bg-gray-800 hover:bg-red-950 text-gray-400 hover:text-red-400 px-3 py-1.5 rounded-lg border border-gray-700 transition">
-                Wyloguj
-            </button>
+            <div class="flex items-center gap-2">
+                <button onclick="przelaczPanelUzytkownika()" title="Mój panel" class="text-xs bg-gray-800 hover:bg-indigo-950 text-gray-200 px-3 py-1.5 rounded-lg border border-gray-700 transition max-w-[140px] truncate">👤 <span id="nazwa-uzytkownika"></span></button>
+                <button onclick="wyloguj()" class="text-xs bg-gray-800 hover:bg-red-950 text-gray-400 hover:text-red-400 px-3 py-1.5 rounded-lg border border-gray-700 transition">
+                    Wyloguj
+                </button>
+            </div>
         </header>
+
+        <div id="panel-uzytkownika" class="hidden bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Zalogowany jako</p>
+                    <p id="panel-email" class="text-sm text-white font-bold break-all"></p>
+                </div>
+                <button onclick="przelaczPanelUzytkownika()" class="text-gray-500 hover:text-white text-sm px-1">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-[#1c2336] border border-gray-800 rounded-xl p-3">
+                    <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Wizyty na siłowni</p>
+                    <p id="stat-wizyty" class="text-3xl font-black text-emerald-400 mt-1">0</p>
+                    <p class="text-[11px] text-gray-500">dni treningowe w ostatnich 30 dniach</p>
+                </div>
+                <div class="bg-[#1c2336] border border-gray-800 rounded-xl p-3">
+                    <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Serie w poprzednim tygodniu</p>
+                    <p id="stat-zakres" class="text-[11px] text-gray-500 mb-2"></p>
+                    <div id="stat-serie" class="space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
 
         <div class="bg-gradient-to-r from-slate-900 to-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5 shadow-lg">
             <div class="flex justify-between items-center mb-3">
@@ -660,6 +685,7 @@
     function aktualizujInterfejs() {
         document.getElementById('sugestia-tekst').innerText = obliczSugestie();
         generujKalendarz();
+        aktualizujPanelUzytkownika();
 
         const kontenerPartii = document.getElementById('kontener-partii');
         kontenerPartii.innerHTML = '';
@@ -760,6 +786,56 @@
         }
     }
 
+    // --- PANEL UŻYTKOWNIKA ---
+    let aktualnyEmail = '';
+
+    function przelaczPanelUzytkownika() {
+        const p = document.getElementById('panel-uzytkownika');
+        p.classList.toggle('hidden');
+        if (!p.classList.contains('hidden')) aktualizujPanelUzytkownika();
+    }
+
+    function aktualizujPanelUzytkownika() {
+        document.getElementById('nazwa-uzytkownika').innerText = aktualnyEmail.split('@')[0];
+        document.getElementById('panel-email').innerText = aktualnyEmail;
+
+        const dzis = new Date(); dzis.setHours(0, 0, 0, 0);
+        const jutro = new Date(dzis); jutro.setDate(jutro.getDate() + 1);
+
+        // Wizyty: liczba różnych dni z treningiem w ostatnich 30 dniach
+        const od30 = new Date(dzis); od30.setDate(od30.getDate() - 30);
+        const dni = new Set(historia
+            .filter(h => { const d = new Date(h.data); return d >= od30 && d < jutro; })
+            .map(h => new Date(h.data).toLocaleDateString()));
+        document.getElementById('stat-wizyty').innerText = dni.size;
+
+        // Serie na grupę mięśniową w poprzednim tygodniu (poniedziałek - niedziela)
+        const dzienTygodnia = (dzis.getDay() + 6) % 7; // 0 = poniedziałek
+        const poczatekTegoTygodnia = new Date(dzis); poczatekTegoTygodnia.setDate(dzis.getDate() - dzienTygodnia);
+        const poczatekPoprzedniego = new Date(poczatekTegoTygodnia); poczatekPoprzedniego.setDate(poczatekTegoTygodnia.getDate() - 7);
+        const niedziela = new Date(poczatekTegoTygodnia); niedziela.setDate(niedziela.getDate() - 1);
+
+        const partie = ["Klatka", "Plecy", "Nogi", "Barki", "Ramiona", "Brzuch/Core"];
+        const bezSpacji = t => String(t).replace(/\s+/g, '');
+        const serie = Object.fromEntries(partie.map(p => [p, 0]));
+        historia.forEach(h => {
+            const d = new Date(h.data);
+            if (d < poczatekPoprzedniego || d >= poczatekTegoTygodnia) return;
+            const klucz = partie.find(p => bezSpacji(p) === bezSpacji(h.partia));
+            if (klucz) serie[klucz] += Number(h.serie) || 0;
+        });
+        const suma = Object.values(serie).reduce((a, b) => a + b, 0);
+        const najwiecej = Math.max(1, ...Object.values(serie));
+        const fmt = d => d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+        document.getElementById('stat-zakres').innerText = `${fmt(poczatekPoprzedniego)} – ${fmt(niedziela)} · razem ${suma} serii`;
+        document.getElementById('stat-serie').innerHTML = partie.map(p => `
+            <div class="flex items-center gap-2 text-xs">
+                <span class="w-20 text-gray-400">${p}</span>
+                <div class="flex-1 bg-[#0b0f19] rounded-full h-2"><div class="bg-indigo-500 h-2 rounded-full" style="width:${serie[p] / najwiecej * 100}%"></div></div>
+                <span class="w-6 text-right font-bold text-white">${serie[p]}</span>
+            </div>`).join('');
+    }
+
     // --- LOGOWANIE I DANE Z SUPABASE ---
     let aktualnyUzytkownik = null;
 
@@ -780,6 +856,8 @@
 
     async function pokazAplikacje(sesja) {
         const zalogowany = !!sesja;
+        aktualnyEmail = sesja && sesja.user ? (sesja.user.email || '') : '';
+        document.getElementById('panel-uzytkownika').classList.add('hidden');
         document.getElementById('ekran-logowania').classList.toggle('hidden', zalogowany);
         document.getElementById('aplikacja').classList.toggle('hidden', !zalogowany);
         if (zalogowany) {
