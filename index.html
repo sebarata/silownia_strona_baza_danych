@@ -38,6 +38,16 @@
             </div>
         </header>
 
+        <div id="przypomnienie-wagi" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 mb-5">
+            <p class="text-sm text-amber-200 font-bold">⚖️ Czas na cotygodniowe ważenie</p>
+            <p id="przypomnienie-opis" class="text-[11px] text-amber-200/70 mb-2"></p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="otworzPanelWagi()" class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3 py-1.5 rounded-lg transition">Wpisz wagę</button>
+                <button onclick="odlozPrzypomnienie()" class="text-xs text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition">Nie dziś</button>
+                <button onclick="ustawSledzenieWagi(false)" class="text-xs text-gray-400 hover:text-red-300 px-3 py-1.5 rounded-lg border border-gray-700 transition">Nie chcę wpisywać wagi</button>
+            </div>
+        </div>
+
         <div id="panel-uzytkownika" class="hidden bg-[#131a2c] border border-gray-800 rounded-2xl p-4 mb-5">
             <div class="flex justify-between items-start mb-3">
                 <div>
@@ -57,6 +67,18 @@
                     <p id="stat-zakres" class="text-[11px] text-gray-500 mb-2"></p>
                     <div id="stat-serie" class="space-y-1.5"></div>
                 </div>
+            </div>
+            <div class="bg-[#1c2336] border border-gray-800 rounded-xl p-3 mt-3">
+                <div class="flex justify-between items-center mb-2 gap-2">
+                    <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Waga ciała · ostatnie 10 tygodni</p>
+                    <button id="btn-waga-przelacz" onclick="ustawSledzenieWagi(!sledzenieWagi)" class="text-[10px] text-gray-500 hover:text-gray-300 underline whitespace-nowrap"></button>
+                </div>
+                <div id="waga-formularz" class="flex gap-2 mb-2">
+                    <input id="waga-input" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="Waga (kg)" class="flex-1 bg-[#0b0f19] border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <button onclick="zapiszWage()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 rounded-lg transition">Zapisz</button>
+                </div>
+                <p id="waga-info" class="text-[11px] text-gray-400 mb-1"></p>
+                <div id="waga-wykres"></div>
             </div>
         </div>
 
@@ -798,6 +820,7 @@
     function aktualizujPanelUzytkownika() {
         document.getElementById('nazwa-uzytkownika').innerText = aktualnyEmail.split('@')[0];
         document.getElementById('panel-email').innerText = aktualnyEmail;
+        aktualizujWage();
 
         const dzis = new Date(); dzis.setHours(0, 0, 0, 0);
         const jutro = new Date(dzis); jutro.setDate(jutro.getDate() + 1);
@@ -836,6 +859,125 @@
             </div>`).join('');
     }
 
+    // --- WAGA CIAŁA ---
+    let wagi = [];
+    let sledzenieWagi = true;
+    let przypomnienieOdlozone = false;
+    let wagaBlad = '';
+
+    const dataISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dataZISO = t => new Date(t + 'T00:00:00');
+    const fmtData = d => d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+
+    async function zapiszWage() {
+        const pole = document.getElementById('waga-input');
+        const waga = Math.round(parseFloat(String(pole.value).replace(',', '.')) * 10) / 10;
+        if (!(waga > 20 && waga < 400)) return alert('Podaj wagę w kilogramach (od 20 do 400).');
+        const dzis = dataISO(new Date());
+        const { error } = await db.from('waga_ciala').upsert({ data: dzis, waga }, { onConflict: 'user_id,data' });
+        if (error) return alert('Nie udało się zapisać wagi: ' + error.message);
+        const i = wagi.findIndex(w => w.data === dzis);
+        if (i >= 0) wagi[i].waga = waga;
+        else { wagi.push({ data: dzis, waga }); wagi.sort((a, b) => a.data.localeCompare(b.data)); }
+        pole.value = '';
+        aktualizujPanelUzytkownika();
+    }
+
+    async function ustawSledzenieWagi(wlaczone) {
+        const { error } = await db.auth.updateUser({ data: { waga_wylaczona: !wlaczone } });
+        if (error) return alert('Nie udało się zmienić ustawienia: ' + error.message);
+        sledzenieWagi = wlaczone;
+        aktualizujPanelUzytkownika();
+    }
+
+    function odlozPrzypomnienie() {
+        przypomnienieOdlozone = true;
+        aktualizujWage();
+    }
+
+    function otworzPanelWagi() {
+        const p = document.getElementById('panel-uzytkownika');
+        p.classList.remove('hidden');
+        aktualizujPanelUzytkownika();
+        p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('waga-input').focus();
+    }
+
+    function zbudujWykresWagi(punkty, start, koniec) {
+        const zakres = koniec - start || 1;
+        const x = t => 24 + ((dataZISO(t) - start) / zakres) * 272;
+        const w = punkty.map(p => p.waga);
+        const min = Math.min(...w), max = Math.max(...w);
+        const margines = Math.max(0.5, (max - min) * 0.2);
+        const lo = min - margines, hi = max + margines;
+        const y = v => 24 + (1 - (v - lo) / (hi - lo)) * 76;
+        let svg = '<svg viewBox="0 0 320 140" class="w-full h-auto">';
+        svg += '<line x1="24" y1="108" x2="296" y2="108" stroke="#374151" stroke-width="1"/>';
+        for (let k = 0; k <= 10; k++) {
+            const tx = 24 + (k / 10) * 272;
+            svg += `<line x1="${tx}" y1="108" x2="${tx}" y2="112" stroke="#4b5563" stroke-width="1"/>`;
+        }
+        svg += `<text x="24" y="128" font-size="10" fill="#9ca3af">${fmtData(start)}</text>`;
+        svg += `<text x="296" y="128" font-size="10" fill="#9ca3af" text-anchor="end">${fmtData(koniec)}</text>`;
+        if (punkty.length > 1) {
+            svg += `<polyline points="${punkty.map(p => x(p.data) + ',' + y(p.waga)).join(' ')}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round"/>`;
+        }
+        punkty.forEach((p, i) => {
+            const ostatni = i === punkty.length - 1;
+            svg += `<circle cx="${x(p.data)}" cy="${y(p.waga)}" r="4" fill="${ostatni ? '#34d399' : '#818cf8'}"/>`;
+            if (punkty.length <= 12 || ostatni || i === 0) {
+                svg += `<text x="${x(p.data)}" y="${y(p.waga) - 9}" text-anchor="middle" font-size="10" font-weight="700" fill="#f3f4f6">${p.waga}</text>`;
+            }
+        });
+        return svg + '</svg>';
+    }
+
+    function aktualizujWage() {
+        const forma = document.getElementById('waga-formularz');
+        const info = document.getElementById('waga-info');
+        const wykres = document.getElementById('waga-wykres');
+        const baner = document.getElementById('przypomnienie-wagi');
+        document.getElementById('btn-waga-przelacz').innerText = sledzenieWagi ? 'Wyłącz śledzenie wagi' : 'Włącz śledzenie wagi';
+        wykres.innerHTML = '';
+        baner.classList.add('hidden');
+
+        if (wagaBlad) {
+            forma.classList.add('hidden');
+            info.innerText = 'Waga jest niedostępna: ' + wagaBlad;
+            return;
+        }
+        forma.classList.toggle('hidden', !sledzenieWagi);
+        if (!sledzenieWagi) {
+            info.innerText = 'Śledzenie wagi jest wyłączone. Strona nie będzie o nią przypominać.';
+            return;
+        }
+
+        const dzis = new Date(); dzis.setHours(0, 0, 0, 0);
+        const ostatnia = wagi.length ? wagi[wagi.length - 1] : null;
+        const dniOd = ostatnia ? Math.floor((dzis - dataZISO(ostatnia.data)) / 86400000) : null;
+
+        info.innerText = ostatnia
+            ? `Ostatni wpis: ${ostatnia.waga} kg (${fmtData(dataZISO(ostatnia.data))}). Wpisanie wagi drugi raz tego samego dnia zastąpi poprzedni wpis.`
+            : 'Brak wpisów. Wpisz wagę raz w tygodniu, najlepiej o tej samej porze.';
+
+        const start = new Date(dzis); start.setDate(start.getDate() - 69); // 10 tygodni
+        const punkty = wagi.filter(p => { const d = dataZISO(p.data); return d >= start && d <= dzis; });
+        if (punkty.length === 0) {
+            wykres.innerHTML = '<p class="text-[11px] text-gray-500">Brak wpisów z ostatnich 10 tygodni.</p>';
+        } else {
+            const zmiana = Math.round((punkty[punkty.length - 1].waga - punkty[0].waga) * 10) / 10;
+            wykres.innerHTML = zbudujWykresWagi(punkty, start, dzis)
+                + (punkty.length > 1 ? `<p class="text-[11px] text-center text-gray-400 mt-1">Zmiana w tym okresie: ${zmiana > 0 ? '+' : ''}${zmiana} kg</p>` : '');
+        }
+
+        if ((!ostatnia || dniOd >= 7) && !przypomnienieOdlozone) {
+            document.getElementById('przypomnienie-opis').innerText = ostatnia
+                ? `Ostatni wpis: ${ostatnia.waga} kg, ${dniOd} dni temu.`
+                : 'Nie masz jeszcze żadnego wpisu wagi.';
+            baner.classList.remove('hidden');
+        }
+    }
+
     // --- LOGOWANIE I DANE Z SUPABASE ---
     let aktualnyUzytkownik = null;
 
@@ -844,12 +986,20 @@
     }
 
     async function wczytajDane() {
-        const [w, c] = await Promise.all([
+        const [w, c, wg] = await Promise.all([
             db.from('wpisy_treningu').select('*').order('data', { ascending: true }),
-            db.from('wlasne_cwiczenia').select('nazwa, partia')
+            db.from('wlasne_cwiczenia').select('nazwa, partia'),
+            db.from('waga_ciala').select('data, waga').order('data', { ascending: true })
         ]);
         if (w.error || c.error) return alert('Błąd wczytywania danych: ' + (w.error || c.error).message);
         historia = w.data.map(mapujWpis);
+        if (wg.error) {
+            wagi = [];
+            wagaBlad = 'uruchom w Supabase plik supabase_waga.sql (' + wg.error.message + ')';
+        } else {
+            wagi = wg.data.map(r => ({ data: r.data, waga: Number(r.waga) }));
+            wagaBlad = '';
+        }
         mojeCwiczenia = [...domyslneCwiczenia, ...c.data];
         aktualizujInterfejs();
     }
@@ -857,6 +1007,11 @@
     async function pokazAplikacje(sesja) {
         const zalogowany = !!sesja;
         aktualnyEmail = sesja && sesja.user ? (sesja.user.email || '') : '';
+        const meta = (sesja && sesja.user && sesja.user.user_metadata) || {};
+        sledzenieWagi = !meta.waga_wylaczona;
+        przypomnienieOdlozone = false;
+        wagi = [];
+        wagaBlad = '';
         document.getElementById('panel-uzytkownika').classList.add('hidden');
         document.getElementById('ekran-logowania').classList.toggle('hidden', zalogowany);
         document.getElementById('aplikacja').classList.toggle('hidden', !zalogowany);
