@@ -13,7 +13,11 @@
 </head>
 <body class="bg-[#0b0f19] text-gray-200 min-h-screen font-sans antialiased pb-12">
 
-    <div id="ekran-logowania" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f19] px-4">
+    <div id="ekran-ladowania" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f19]">
+        <p class="text-sm text-gray-500">Ładowanie…</p>
+    </div>
+
+    <div id="ekran-logowania" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f19] px-4">
         <form onsubmit="zaloguj(event)" class="w-full max-w-xs bg-[#131a2c] border border-gray-800 rounded-2xl p-5 space-y-3">
             <h1 class="text-2xl font-black text-white tracking-tight text-center">Huragan<span class="text-indigo-500">CSMGYM</span></h1>
             <input id="login-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full bg-[#1e2640] border border-gray-700 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
@@ -980,6 +984,7 @@
 
     // --- LOGOWANIE I DANE Z SUPABASE ---
     let aktualnyUzytkownik = null;
+    let stanZaladowany = false;
 
     function mapujWpis(r) {
         return { id: r.id, nazwa: r.nazwa, partia: r.partia, data: r.data, ciezar: Number(r.ciezar), serie: r.serie, powtorzenia: r.powtorzenia, typ: r.typ, chwyt: r.chwyt };
@@ -1013,15 +1018,19 @@
         wagi = [];
         wagaBlad = '';
         document.getElementById('panel-uzytkownika').classList.add('hidden');
-        document.getElementById('ekran-logowania').classList.toggle('hidden', zalogowany);
-        document.getElementById('aplikacja').classList.toggle('hidden', !zalogowany);
-        if (zalogowany) {
-            await wczytajDane();
-        } else {
-            historia = [];
-            mojeCwiczenia = [...domyslneCwiczenia];
-            wybranaDataFiltru = null;
-            aktualizujInterfejs();
+        try {
+            if (zalogowany) {
+                await wczytajDane();
+            } else {
+                historia = [];
+                mojeCwiczenia = [...domyslneCwiczenia];
+                wybranaDataFiltru = null;
+                aktualizujInterfejs();
+            }
+        } finally {
+            document.getElementById('ekran-ladowania').classList.add('hidden');
+            document.getElementById('ekran-logowania').classList.toggle('hidden', zalogowany);
+            document.getElementById('aplikacja').classList.toggle('hidden', !zalogowany);
         }
     }
 
@@ -1051,7 +1060,8 @@
 
     db.auth.onAuthStateChange((event, sesja) => {
         const id = sesja ? sesja.user.id : null;
-        if (id === aktualnyUzytkownik) return;
+        if (stanZaladowany && id === aktualnyUzytkownik) return;
+        stanZaladowany = true;
         aktualnyUzytkownik = id;
         setTimeout(() => pokazAplikacje(sesja), 0);
     });
